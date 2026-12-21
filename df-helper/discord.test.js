@@ -67,6 +67,8 @@ test("Briefkasten, Rollen, Zugriff und Archiv", async (t) => {
   };
   await ticket(i);
   const c = channels.at(-1);
+  await ticket({ ...i, id: "456789012345678901" });
+  assert.equal(channels.length, 3);
   assert.equal(c.permission_overwrites.find((p) => p.id === g).deny, "1024");
   assert.ok(c.permission_overwrites.some((p) => p.id === user));
   await assert.rejects(run("rename", { channel: c.id, name: "fremd" }));
