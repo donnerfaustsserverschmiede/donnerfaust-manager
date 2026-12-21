@@ -18,7 +18,10 @@ export function service(e, g) {
   );
   const sql = (s, ...a) => e.DB.prepare(s).bind(g, ...a);
   const get = (k) => sql("SELECT * FROM objects WHERE g=? AND k=?", k).first();
-  async function api(path, body, method = body ? "POST" : "GET") {
+  let sectionCache;
+  async function api(path, body, method = body ? "POST" : "GET", retries = 2) {
+    if (sectionCache && method === "GET" && sectionCache.has(path))
+      return sectionCache.get(path);
     check(e.DISCORD_TOKEN);
     const r = await fetch("https://discord.com/api/v10" + path, {
       method,
@@ -28,13 +31,34 @@ export function service(e, g) {
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (r.status === 429 && retries > 0) {
+      const seconds = Number(
+        r.headers.get("retry-after") ||
+          (
+            await r
+              .clone()
+              .json()
+              .catch(() => ({}))
+          ).retry_after,
+      );
+      if (seconds > 0 && seconds <= 8) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.ceil(seconds * 1000) + 300),
+        );
+        return api(path, body, method, retries - 1);
+      }
+    }
     check(
       r.ok,
       "Discord HTTP " +
         r.status +
         " – Rechte, Rollenrang oder Anfragelimit prüfen",
     );
-    return r.status === 204 ? null : r.json();
+    const value = r.status === 204 ? null : await r.json();
+    if (sectionCache && method === "GET") sectionCache.set(path, value);
+    if (sectionCache && method === "POST" && sectionCache.has(path))
+      sectionCache.get(path).push(value);
+    return value;
   }
   const guild = "/guilds/" + g;
   async function channel(id) {
@@ -138,7 +162,30 @@ export function service(e, g) {
           allow: "68608",
         });
     }
-    return once(k, () => api(path, body));
+    // Reclaim a stale section reservation only after a fresh name and parent check.
+    if (sectionCache && old?.id === "" && !key && !isRole) {
+      check(
+        (
+          await sql(
+            "UPDATE objects SET extra=?2 WHERE g=?1 AND k=?3 AND id='' AND extra=''",
+            String(Date.now()),
+            k,
+          ).run()
+        ).meta.changes,
+      );
+      const made = await api(path, body);
+      check(valid(made.id));
+      await e.DB.batch([
+        sql("UPDATE objects SET id=?2 WHERE g=?1 AND k=?3", made.id, k),
+        sql("INSERT INTO audit(g,action,target) VALUES(?,?,?)", k, made.id),
+      ]);
+      return made.id;
+    }
+    return once(
+      k,
+      () => api(path, body, "POST"),
+      sectionCache ? String(Date.now()) : "",
+    );
   }
   const send = (id, content, label, custom_id) =>
     api("/channels/" + id + "/messages", {
@@ -171,6 +218,7 @@ export function service(e, g) {
         ),
       };
     if (action === "section") {
+      sectionCache = new Map();
       check(
         Array.isArray(a.channels) &&
           a.channels.length > 0 &&
