@@ -4,6 +4,7 @@ const actions = [
   "inventory",
   "audit",
   "create",
+  "section",
   "mailbox",
   "assign",
   "access",
@@ -33,7 +34,8 @@ export async function bridge(request, env, approved = approval) {
   )
     return reply(400, { error: "invalid body" });
   const raw = await request.text();
-  if (!approved || (await digest(raw)) !== approved)
+  const hash = await digest(raw);
+  if (![approved].flat().includes(hash))
     return reply(403, { error: "not approved" });
   let job, svc;
   try {
@@ -65,7 +67,7 @@ export async function bridge(request, env, approved = approval) {
     const lock = await env.DB.prepare(
       "INSERT OR IGNORE INTO bridge_jobs(hash,state) VALUES(?, 'running')",
     )
-      .bind(approved)
+      .bind(hash)
       .run();
     if (!lock.meta.changes) return reply(409, { error: "already claimed" });
     claimed = true;
@@ -76,13 +78,13 @@ export async function bridge(request, env, approved = approval) {
     check((await who.json()).id === env.APP, "wrong bot");
     const result = await svc.run(job.action, job.args);
     await env.DB.prepare("UPDATE bridge_jobs SET state='done' WHERE hash=?")
-      .bind(approved)
+      .bind(hash)
       .run();
     return reply(200, { ok: true, result });
   } catch (err) {
     if (claimed)
       await env.DB.prepare("UPDATE bridge_jobs SET state='failed' WHERE hash=?")
-        .bind(approved)
+        .bind(hash)
         .run()
         .catch(() => {});
     const message = err.message || "";
