@@ -29,6 +29,11 @@ async def build(bot):
                 _done = True
                 return
             welcomes = [c for c in original if isinstance(c, discord.TextChannel) and "willkommen" in c.name.casefold()]
+            if len(welcomes) > 1:
+                # Discord snowflakes order creation time; the original predates our bootstrap.
+                welcomes.sort(key=lambda c: c.id)
+                if all(c.name == "👋・willkommen" and c.category and c.category.name == PLAN[0][0] for c in welcomes[1:]):
+                    welcomes = welcomes[:1]
             if len(welcomes) != 1:
                 log.error("DBW setup stopped: expected exactly one welcome channel, found %d", len(welcomes))
                 return
