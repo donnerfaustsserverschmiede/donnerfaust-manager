@@ -42,3 +42,23 @@ An der von Cloudflare angezeigten Worker-Adresse prüfen:
 - GET `/.well-known/oauth-authorization-server` liefert HTTP 200 und JSON mit dem passenden issuer.
 - GET `/mcp` ohne Anmeldung liefert HTTP 401 mit WWW-Authenticate.
 - Beide Prüfungen bestätigen nur den HTTP-Dienst. Discord und die Datenbank anschließend separat testen.
+
+## Einzelaufträge aus dem Chat
+
+Für jeden ausdrücklich beauftragten Vorgang eine lokale Datei außerhalb des Repositories anlegen. Aus dem Ordner df-helper mit Node 24 arbeiten. Beispiel für eine reine Bestandsabfrage:
+
+```sh
+umask 077
+job="$(mktemp -d)/job.json"
+echo '{}' | node client.mjs prepare "$job" 1584351660543574120 inventory
+```
+
+Nur die ausgegebene Export-Zeile als vollständigen Inhalt von approval.js auf main speichern. Keine Auftragsdateien, Ergebnisse oder Secrets auf GitHub ablegen. Nach dem Cloudflare-Build innerhalb von 25 Minuten dieselbe lokale Datei senden:
+
+```sh
+node client.mjs send "$job"
+```
+
+Ein Build gibt genau einen Prüfwert frei. Nur in der Produktion ausführen. Die Datei enthält ein zufälliges Einmalgeheimnis. Vertraulich halten und nach Verwendung entfernen. Der Worker prüft die exakten Bytes, den Server, die App-ID und die Aktionsliste. D1 reserviert den Auftrag vor dem Discord-Aufruf. Bei HTTP 409 oder Verbindungsabbruch zuerst den Bestand mit neuer Freigabe prüfen, da Teile bereits ausgeführt sein können. Keine automatische Wiederholung von Schreibaufträgen. Die Rückgabe geht nur an den Aufrufer. Schreibzugriff auf main und Cloudflare-Deployments auf vertrauenswürdige Betreiber begrenzen.
+
+Aktionen: inventory, audit, create, rename, access, assign, announce, mailbox. Argumente gemäß worker.js ohne guild im JSON-Objekt über stdin übergeben. Nur ausdrücklich genehmigte Nachrichten versenden. Bei mehreren Aufträgen nacheinander freigeben, bereitstellen und ausführen.
