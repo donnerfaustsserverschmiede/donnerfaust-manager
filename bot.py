@@ -71,6 +71,8 @@ class DonnerfaustBot(commands.Bot):
                 log.error("Audit channel %s is not a text channel", channel_id)
                 return
 
+            if channel.guild.id != interaction.guild.id:
+                return
             data = interaction.data or {}
             command_name = str(data.get("name", "Unbekannter Befehl"))
             options = format_options(data.get("options", []))
@@ -139,6 +141,8 @@ class DonnerfaustBot(commands.Bot):
     async def on_ready(self) -> None:
         log.info("Logged in as %s (%s)", self.user, self.user.id if self.user else "?")
         log.info("Connected to %d guild(s)", len(self.guilds))
+        from dbw_bootstrap import build
+        await build(self)
 
 
 async def main() -> None:
