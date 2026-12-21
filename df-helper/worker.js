@@ -59,6 +59,11 @@ const defaultHandler = {
     try {
       if (u.pathname === "/discord" && r.method === "POST")
         return await interaction(r, e, ctx);
+      if (r.method === "GET" && ["/", "/health"].includes(u.pathname))
+        return Response.json(
+          { service: "DF Helper", worker: "online" },
+          { headers: { "Cache-Control": "no-store" } },
+        );
       if (u.pathname !== "/authorize")
         return new Response("DF Helper", { status: 404 });
       const a = await e.OAUTH_PROVIDER.parseAuthRequest(new Request(r.url));
