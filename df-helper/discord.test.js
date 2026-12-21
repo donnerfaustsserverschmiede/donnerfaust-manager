@@ -7,12 +7,16 @@ const g = "1584351660543574120",
   user = "123456789012345678",
   app = "1583050359201595474";
 const db = new DatabaseSync(":memory:");
-db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+
 const env = {
   GUILDS: g,
   APP: app,
   DISCORD_TOKEN: "fake",
   DB: {
+    exec: (s) => {
+      assert.equal(s, readFileSync(new URL("./schema.sql", import.meta.url), "utf8").trim());
+      db.exec(s);
+    },
     prepare: (s) => ({
       bind: (...args) => {
         const stmt = db.prepare(s);
