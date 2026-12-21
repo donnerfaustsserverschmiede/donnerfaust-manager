@@ -62,7 +62,7 @@ const defaultHandler = {
         return await interaction(r, e, ctx);
       if (r.method === "GET" && ["/", "/health"].includes(u.pathname))
         return Response.json(
-          { service: "DF Helper", worker: "online", bridgeVersion: 1 },
+          { service: "DF Helper", worker: "online", bridgeVersion: 2 },
           { headers: { "Cache-Control": "no-store" } },
         );
       if (u.pathname !== "/authorize")
