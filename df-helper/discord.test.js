@@ -14,7 +14,10 @@ const env = {
   DISCORD_TOKEN: "fake",
   DB: {
     exec: (s) => {
-      assert.equal(s, readFileSync(new URL("./schema.sql", import.meta.url), "utf8").trim());
+      assert.equal(
+        s,
+        readFileSync(new URL("./schema.sql", import.meta.url), "utf8").trim(),
+      );
       db.exec(s);
     },
     prepare: (s) => ({
@@ -88,4 +91,24 @@ test("Briefkasten, Rollen, Zugriff und Archiv", async (t) => {
   await run("access", { channel: voice, role: box.team });
   assert.equal(channels.at(-1).name, "Treffpunkt");
   assert.ok((await run("audit")).length > 5);
+  const section = {
+    name: "Werkstatt",
+    access: "private",
+    roleName: "Team",
+    channels: [
+      { name: "lager", kind: "text" },
+      { name: "Besprechung", kind: "voice" },
+    ],
+  };
+  const result = await run("section", section);
+  assert.deepEqual(await run("section", section), result);
+  for (const obj of channels.slice(-3)) {
+    assert.equal(
+      obj.permission_overwrites.find((p) => p.id === g).deny,
+      "1024",
+    );
+    assert.ok(obj.permission_overwrites.some((p) => p.id === result.role));
+  }
+  assert.equal(channels.at(-1).parent_id, result.category);
+  await assert.rejects(run("section", { ...section, roleName: "" }));
 });
