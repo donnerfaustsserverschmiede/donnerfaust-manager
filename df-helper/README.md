@@ -30,3 +30,13 @@ D1 und KV beim Erstdeploy bereitstellen und die erzeugten Bindungs-IDs in wrangl
 create legt Rollen, Kategorien, Text- und Sprachkanäle an. Für private Kanäle die Rollen-ID explizit mitgeben. rename und access bearbeiten ausschließlich reguläre, vom Helper angelegte Kanäle. access ergänzt eine Rollenfreigabe. assign vergibt vom Helper erstellte Rollen ohne globale Rechte. announce versendet eine freigegebene Nachricht pro eindeutiger Auftrags-ID ohne Pings. audit liefert die letzten 50 Aktionen.
 
 Ticketabschluss sperrt das normale Schreiben und erhält den Kanal samt Verlauf. Archivierte Kanäle belegen weiter Platz. Pro Mitglied und Server bleibt nur ein Ticket gleichzeitig offen. Einträge mit leerer Objekt-ID markieren unvollständige Aufträge. Vor einem erneuten Versuch Discord und D1 manuell abgleichen, damit keine Duplikate entstehen.
+
+## Prüfung nach dem Cloudflare-Build
+
+Für den Worker `df-helper` den Branch `main` und das Stammverzeichnis `df-helper` auswählen. Der Bereitstellungsbefehl lautet `npx wrangler deploy`.
+
+An der von Cloudflare angezeigten Worker-Adresse prüfen:
+
+- GET `/.well-known/oauth-authorization-server` liefert HTTP 200 und JSON mit dem passenden issuer.
+- GET `/mcp` ohne Anmeldung liefert HTTP 401 mit WWW-Authenticate.
+- Beide Prüfungen bestätigen nur den HTTP-Dienst. Discord und die Datenbank anschließend separat testen.
