@@ -1,3 +1,4 @@
+import { bridge } from "./bridge.js";
 import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { service, check } from "./discord.js";
 const enc = new TextEncoder();
@@ -220,6 +221,8 @@ export const apiHandler = {
 export default {
   fetch(request, env, ctx) {
     const origin = new URL(request.url).origin;
+    if (new URL(request.url).pathname === "/bridge")
+      return bridge(request, env);
     return new OAuthProvider({
       resourceMetadata: {
         resource: origin + "/mcp",
