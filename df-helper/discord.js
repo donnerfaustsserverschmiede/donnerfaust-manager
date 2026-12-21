@@ -250,6 +250,34 @@ export function service(e, g) {
         i.channel_id === (await get("box"))?.id &&
           i.message.id === (await get("panel"))?.id,
       );
+      const lock = "open:" + user;
+      const prior = await get(lock);
+      if (prior) {
+        const previous = await get("ticket:" + prior.id);
+        check(previous?.id);
+        if (!(await get("closed:" + previous.id))?.id)
+          return "Dein Ticket <#" + previous.id + ">";
+        check(
+          (
+            await sql(
+              "UPDATE objects SET id=?2 WHERE g=?1 AND k=?3 AND id=?4",
+              i.id,
+              lock,
+              prior.id,
+            ).run()
+          ).meta.changes,
+        );
+      } else {
+        check(
+          (
+            await sql(
+              "INSERT OR IGNORE INTO objects(g,k,id) VALUES(?,?,?)",
+              lock,
+              i.id,
+            ).run()
+          ).meta.changes,
+        );
+      }
       const id = await create(
         "text",
         "brief-" + i.id,
