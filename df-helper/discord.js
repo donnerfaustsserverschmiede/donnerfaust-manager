@@ -162,6 +162,34 @@ export function service(e, g) {
           }),
         ),
       };
+    if (action === "section") {
+      check(
+        Array.isArray(a.channels) &&
+          a.channels.length > 0 &&
+          a.channels.length <= 5,
+      );
+      check(
+        a.channels.every(
+          (c) =>
+            ["text", "voice"].includes(c.kind) &&
+            typeof c.name === "string" &&
+            c.name.trim().length,
+        ),
+      );
+      check(
+        a.access === "public" ||
+          (a.access === "private" &&
+            typeof a.roleName === "string" &&
+            a.roleName.trim()),
+      );
+      const role =
+        a.access === "private" ? await create("role", a.roleName) : null;
+      const category = await create("category", a.name, null, role);
+      const channels = [];
+      for (const c of a.channels)
+        channels.push(await create(c.kind, c.name, category, role));
+      return { category, role, channels };
+    }
     if (action === "create") return create(a.kind, a.name, a.parent, a.role);
     if (action === "announce") {
       check(
