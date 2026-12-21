@@ -62,7 +62,7 @@ const defaultHandler = {
         return await interaction(r, e, ctx);
       if (r.method === "GET" && ["/", "/health"].includes(u.pathname))
         return Response.json(
-          { service: "DF Helper", worker: "online" },
+          { service: "DF Helper", worker: "online", bridgeVersion: 1 },
           { headers: { "Cache-Control": "no-store" } },
         );
       if (u.pathname !== "/authorize")
@@ -221,8 +221,11 @@ export const apiHandler = {
 export default {
   fetch(request, env, ctx) {
     const origin = new URL(request.url).origin;
-    if (new URL(request.url).pathname === "/bridge")
+    if (new URL(request.url).pathname === "/bridge") {
+      if (origin !== "https://donnerfaust-helper.donnergardfollowers.workers.dev")
+        return new Response(null, { status: 403 });
       return bridge(request, env);
+    }
     return new OAuthProvider({
       resourceMetadata: {
         resource: origin + "/mcp",
