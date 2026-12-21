@@ -1,0 +1,6 @@
+{
+ "name":"df-helper","main":"worker.js","compatibility_date":"2026-09-01",
+ "d1_databases":[{"binding":"DB","database_name":"df-helper"}],
+ "kv_namespaces":[{"binding":"OAUTH_KV"}],
+ "vars":{"GUILDS":"1584351660543574120","APP":"1583050359201595474"}
+}
