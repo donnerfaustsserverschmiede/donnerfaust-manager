@@ -2,6 +2,8 @@
 
 Separater Cloudflare Worker für Discord-App 1583050359201595474. Die bisherige Python-Anwendung und ihre Datenbank bleiben getrennt. Es gibt keinen Löschbefehl.
 
+Die Tabellen werden beim ersten autorisierten Verwaltungsauftrag oder einer gültigen Ticketaktion automatisch angelegt. [Status](https://donnerfaust-helper.donnergardfollowers.workers.dev/health) · [MCP](https://donnerfaust-helper.donnergardfollowers.workers.dev/mcp)
+
 ## Bereitstellung
 
 Im Unterordner df-helper mit Node 24 ausführen. Für Cloudflare Workers Builds diesen Unterordner als Root festlegen.
@@ -11,7 +13,7 @@ npm ci
 npm test
 npx wrangler login
 npx wrangler deploy
-npx wrangler d1 execute DB --remote --file schema.sql
+
 npx wrangler secret put DISCORD_PUBLIC_KEY
 npx wrangler secret put DISCORD_TOKEN
 npx wrangler secret put ADMIN_KEY
@@ -33,7 +35,7 @@ Ticketabschluss sperrt das normale Schreiben und erhält den Kanal samt Verlauf.
 
 ## Prüfung nach dem Cloudflare-Build
 
-Für den Worker `df-helper` den Branch `main` und das Stammverzeichnis `df-helper` auswählen. Der Bereitstellungsbefehl lautet `npx wrangler deploy`.
+Für den Worker `donnerfaust-helper` den Branch `main` und das Stammverzeichnis `df-helper` auswählen. Der Bereitstellungsbefehl lautet `npx wrangler deploy`.
 
 An der von Cloudflare angezeigten Worker-Adresse prüfen:
 
