@@ -2,6 +2,13 @@ export function check(ok, msg = "Zugriff verweigert") {
   if (!ok) throw Error(msg);
 }
 export const valid = (x) => typeof x === "string" && /^\d{17,20}$/.test(x);
+const ready = new WeakSet();
+async function ensureSchema(db) {
+  if (ready.has(db)) return;
+  await db.exec(`CREATE TABLE IF NOT EXISTS objects(g TEXT,k TEXT,id TEXT,extra TEXT,PRIMARY KEY(g,k));
+CREATE TABLE IF NOT EXISTS audit(at TEXT DEFAULT CURRENT_TIMESTAMP,g TEXT,action TEXT,target TEXT);`);
+  ready.add(db);
+}
 export function service(e, g) {
   check(
     valid(g) &&
@@ -134,6 +141,7 @@ export function service(e, g) {
         : [],
     });
   async function run(action, a = {}) {
+    await ensureSchema(e.DB);
     if (action === "inventory")
       return {
         channels: (await api(guild + "/channels")).map(
@@ -241,6 +249,7 @@ export function service(e, g) {
     throw Error("Unbekannte Aktion");
   }
   async function ticket(i) {
+    await ensureSchema(e.DB);
     const user = i.member.user.id,
       team = (await get(JSON.stringify(["role", "DF Briefkastenteam", "", ""])))
         ?.id;
