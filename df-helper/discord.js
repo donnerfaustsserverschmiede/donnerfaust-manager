@@ -67,7 +67,15 @@ export function service(e, g) {
     ]);
     return id;
   }
-  async function create(kind, name, parent, role, key, member) {
+  async function create(
+    kind,
+    name,
+    parent,
+    role,
+    key,
+    member,
+    readOnly = false,
+  ) {
     check(
       typeof name === "string" &&
         name.trim() === name &&
@@ -111,7 +119,7 @@ export function service(e, g) {
     const body = isRole
       ? { name, permissions: "0" }
       : { name, type, parent_id: parent || null };
-    if (key === "box")
+    if (key === "box" || readOnly)
       body.permission_overwrites = [
         { id: g, type: 0, allow: "66560", deny: "2048" },
         { id: e.APP, type: 1, allow: "68608" },
@@ -187,7 +195,17 @@ export function service(e, g) {
       const category = await create("category", a.name, null, role);
       const channels = [];
       for (const c of a.channels)
-        channels.push(await create(c.kind, c.name, category, role));
+        channels.push(
+          await create(
+            c.kind,
+            c.name,
+            category,
+            role,
+            undefined,
+            undefined,
+            !role && c.kind === "text" && c.readOnly === true,
+          ),
+        );
       return { category, role, channels };
     }
     if (action === "create") return create(a.kind, a.name, a.parent, a.role);
@@ -202,7 +220,11 @@ export function service(e, g) {
     if (action === "mailbox") {
       const team = await create("role", "DF Briefkastenteam");
       await create("category", "DF Poststelle", null, team, "staff");
-      const box = await create("text", "df-briefkasten", null, null, "box");
+      const parent = a.reception
+        ? (await get(JSON.stringify(["category", a.reception, "", ""])))?.id
+        : null;
+      if (a.reception) check(valid(parent));
+      const box = await create("text", "df-briefkasten", parent, null, "box");
       const panel = await once("panel", () =>
         send(
           box,
